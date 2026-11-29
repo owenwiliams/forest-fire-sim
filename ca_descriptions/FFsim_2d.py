@@ -26,7 +26,7 @@ WIND_FROM = "N" # direction wind is coming FROM
 WIND_SPEED = 8 # speed in m/s
 WIND_SPEED_FACTOR, WIND_DIRECTION_FACTOR = 0.045, 0.2
 
-GENERATIONS = 2000
+GENERATIONS = 1000
 HOURS_PER_GEN = 0.15 # each gen is 9mins
 
 # water budget is 12.5km^2 so 8 tiles
@@ -64,7 +64,7 @@ BURN_PROBABILITIES = {
 
 BURN_HOURS = {
     States.Canyon: (6,8),
-    States.Chaparral: (12,72), 
+    States.Chaparral: (24,72), 
     States.Forest: (120, 620),
     States.Town: (36,48) 
 }
@@ -131,8 +131,8 @@ def setup(args):
     old_tile = {}
 
     config.state_colors = [
-        (66/255, 44/255, 35/255),    # 0: Burnt
-        (255/255, 98/255, 31/255),   # 1: Burning
+        (43/255, 33/255, 30/255),    # 0: Burnt
+        (255/255, 87/255, 34/255),   # 1: Burning
         (255/255, 253/255, 75/255),  # 2: Canyon
         (191/255, 189/255, 55/255),  # 3: Chaparral
         (77/255, 98/255, 47/255),    # 4: Forest
@@ -140,7 +140,7 @@ def setup(args):
         (0, 0, 0),       # 6: Town
         (0, 0, 0),       # 7: Hazard
         (150/255, 220/255, 255/255), # 8: Wet
-        (140/255, 30/255, 20/255) # 9: Smouldering
+        (183/255, 48/255, 12/255) # 9: Smouldering
     ]
 
     # loads the map, saves a copy of the terrain. first frame seen is already burning
