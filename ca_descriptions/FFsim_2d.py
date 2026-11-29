@@ -83,7 +83,7 @@ COMPASS = {"N": (-1, 0), "NE": (-1, 1), "E": (0, 1), "SE": (1, 1),
 # due to a weird capyle thing, otherwise weights get attached to the wrong neighbours
 OFFSETS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
-#
+# calculate the wind weights
 def wind_weights():
     # flips wind dir for direction wind is blowing towards
     wind_to = -np.array(COMPASS[WIND_FROM], float)
@@ -96,6 +96,7 @@ def wind_weights():
         cos_theta = spread @ wind_to
         # scores how well the fire's direction lines up with the wind
         weights.append(np.exp(WIND_SPEED * (WIND_SPEED_FACTOR + WIND_DIRECTION_FACTOR * (cos_theta - 1))))
+    weights = [w * len(weights) / sum(weights) for w in weights]   # average weight = 1
     return weights
 
 # runs function once and saves numbers (only needs to run at start)
@@ -167,7 +168,7 @@ def transition_function(grid, neighbourstates, neighbourcounts):
     NW, N, NE, W, E, SW, S, SE = neighbourstates
     all_neighbours = [NW, N, NE, W, E, SW, S, SE]
 
-    burning_count = sum((nb == States.Burning) for nb in all_neighbours)
+    burning_count = sum(w * (nb == States.Burning) for w, nb in zip(WEIGHTS ,all_neighbours))
     # hazard_count = sum((nb == States.Hazard) for nb in all_neighbours)
     lake_count = sum((nb == States.Lake) for nb in all_neighbours)
 
