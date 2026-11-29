@@ -26,8 +26,8 @@ WIND_FROM = "N" # direction wind is coming FROM
 WIND_SPEED = 8 # speed in m/s
 WIND_SPEED_FACTOR, WIND_DIRECTION_FACTOR = 0.045, 0.2
 
-GENERATIONS = 1000
-HOURS_PER_GEN = 0.15 # 24 generations = roughly one day
+GENERATIONS = 2000
+HOURS_PER_GEN = 0.15 # each gen is 9mins
 
 # water budget is 12.5km^2 so 8 tiles
 MAX_WATER_TILES = 8
@@ -47,6 +47,7 @@ class States(IntEnum):
     Town = 6
     Hazard = 7 # power plant or incinerator
     Wet = 8
+    Smouldering = 9 # once burning for a period of time
 
 # this variable basically is the base probability of a square setting on fire per burning
 # neighbour. eg. if probability is 0.5, having 1 burning neighbour gives it 50% chance of burning,
@@ -61,17 +62,26 @@ BURN_PROBABILITIES = {
 # this is how long a burning square will continue to burn for (in generations)
 # first figure is minimum second is mamximum (we'll use it as a range)
 
-# rn im assuming 1 is about a day
-BURN_DURATION = {
+BURN_HOURS = {
     States.Canyon: (6,8),
     States.Chaparral: (12,72), 
     States.Forest: (120, 620),
     States.Town: (36,48) 
 }
-WET_DURATION = (4,8)
+WET_HOURS = (6,12)
+
+FLAMING_HOURS = 3 # how long until a burning cell becomes smouldering
+
+def to_gens(hours):
+    lo, hi = hours
+    return round(lo / HOURS_PER_GEN), round(hi / HOURS_PER_GEN)
+
+BURN_DURATION = {s: to_gens(h) for s, h in BURN_HOURS.items()}
+WET_DURATION = to_gens(WET_HOURS)
 
 timers = None
 old_tile = None
+burn_age = None
 
 HAZARD_POS = {} # filled in by load_map
 initial_terrain = None
@@ -130,6 +140,7 @@ def setup(args):
         (0, 0, 0),       # 6: Town
         (0, 0, 0),       # 7: Hazard
         (150/255, 220/255, 255/255), # 8: Wet
+        (140/255, 30/255, 20/255) # 9: Smouldering
     ]
 
     # loads the map, saves a copy of the terrain. first frame seen is already burning
@@ -155,9 +166,11 @@ def transition_function(grid, neighbourstates, neighbourcounts):
     # set up timers grid if not set already
     global timers
     global old_tile
+    global burn_age
 
     if timers is None or timers.shape != grid.shape:
         timers = np.zeros(grid.shape, dtype=int)
+        burn_age = np.zeros(grid.shape, dtype=int)
         # giving first cells a burn time
         for r,c in zip(*np.where(grid == States.Burning)):
             lb,ub = BURN_DURATION[States(int(initial_terrain[r,c]))]
@@ -168,8 +181,7 @@ def transition_function(grid, neighbourstates, neighbourcounts):
     NW, N, NE, W, E, SW, S, SE = neighbourstates
     all_neighbours = [NW, N, NE, W, E, SW, S, SE]
 
-    burning_count = sum(w * (nb == States.Burning) for w, nb in zip(WEIGHTS ,all_neighbours))
-    # hazard_count = sum((nb == States.Hazard) for nb in all_neighbours)
+    burning_count = sum(w * ((nb == States.Burning) | (nb == States.Smouldering)) for w, nb in zip(WEIGHTS, all_neighbours))    # hazard_count = sum((nb == States.Hazard) for nb in all_neighbours)
     lake_count = sum((nb == States.Lake) for nb in all_neighbours)
 
     burning_neighbours = np.maximum(
@@ -191,11 +203,14 @@ def transition_function(grid, neighbourstates, neighbourcounts):
                 case States.Lake | States.Hazard | States.Burnt:
                     pass
 
-                # decrease the burn timer, when depleted go to burnt                
-                case States.Burning:
+                # decrease the burn timer, when depleted go to burnt, and handle smouldering effect
+                case States.Burning | States.Smouldering:
                     timers[row, col] -= 1
+                    burn_age[row, col] += 1
                     if timers[row, col] <= 0:
                         new_grid[row, col] = States.Burnt
+                    elif burn_age[row, col] >= FLAMING_HOURS / HOURS_PER_GEN:
+                        new_grid[row, col] = States.Smouldering
 
                 # if the tile is a wet tile it is invincible for a short time
                 case States.Wet:
@@ -216,6 +231,7 @@ def transition_function(grid, neighbourstates, neighbourcounts):
                             water_tiles.remove((row,col))
                             continue
                         new_grid[row, col] = States.Burning
+                        burn_age[row, col] = 0
                         (lb, ub) = BURN_DURATION[state]
                         # sets on fire for random duration in range
                         timers[row, col] = np.random.randint(lb, ub + 1)
