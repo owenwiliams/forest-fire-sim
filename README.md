@@ -31,7 +31,7 @@ See below for a quickstart guide:
 9. After the CA has been run, use the playback controls at the top and the slider at the bottom to run through the simulation.
 10. You may save an image of the currently displayed output using the 'Take screenshot' button
 
-# Acknowledgements
+## Acknowledgements
 Special thanks to Dr Dawn Walker for proposing and supervising this project.
 
 Also thanks to the COM2005 2016/2017 cohort for being the guinea-pigs!
