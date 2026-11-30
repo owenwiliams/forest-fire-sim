@@ -1,5 +1,17 @@
-# Forest fire simulator
-Using CAPyle, we ahve created a forest fire simulator, below are the instruction for running the program
+# Forest Fire Simulation
+
+`ca_descriptions/FFsim_2d.py` is a 2D cellular simulation, built on CAPyLE, that models a wildfire spreading across a 40x40 terrain map (`maps/town_map.txt`). Each generation is 9 minutes of simulated time.
+
+- **Terrain:** each cell is canyon, chaparral, forest, lake, town or a hazard. Each fuel type has its own chance of catching fire and its own burn duration.
+- **Fire spread:** a cell's chance of igniting rises with the number of burning neighbours. That count is weighted by wind direction and speed, and reduced by nearby lakes. A burning cell becomes smouldering after 3 hours and burns out once its timer runs down.
+- **Ignition:** the fire starts next to either the power plant or the incinerator.
+- **Water drops:** up to 8 tiles can be marked for water. Chosen tiles turn wet for 6–12 hours instead of catching fire, then revert to its original terrain.
+- **Output:** after the run, the script prints how many generations and roughly how many hours the fire took to reach the town.
+
+Wind, ignition point, water layout and the other parameters are set in the configuration block at the top of the file.
+
+## Installation
+The installation guide for CAPyLE can be found on the [CAPyLE webpages](http://pjworsley.github.io/capyle/installationguide.html)
 
 ## Usage
 See below for a quickstart guide:
